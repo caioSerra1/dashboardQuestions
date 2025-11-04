@@ -1,0 +1,6 @@
+node_modules
+npm-debug.log
+src/**/*.spec.ts
+src/**/*.test.ts
+dist
+.env
