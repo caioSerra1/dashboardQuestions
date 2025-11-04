@@ -1,0 +1,72 @@
+version: "3.9"
+
+services:
+  bff:
+    build:
+      context: ./bff
+    env_file:
+      - ./bff/.env
+    ports:
+      - "4000:4000"
+    depends_on:
+      - n8n-main
+      - dados_redis
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ./dashboard
+    env_file:
+      - ./dashboard/.env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - bff
+    restart: unless-stopped
+
+  n8n-main:
+    image: n8nio/n8n:1.45.1
+    env_file:
+      - ./config/n8n/main.env
+    ports:
+      - "5678:5678"
+    depends_on:
+      - dados_postgres
+      - dados_redis
+    volumes:
+      - n8n_data:/home/node/.n8n
+    restart: unless-stopped
+
+  n8n-worker:
+    image: n8nio/n8n:1.45.1
+    command: n8n worker
+    env_file:
+      - ./config/n8n/worker.env
+    depends_on:
+      - n8n-main
+      - dados_redis
+    restart: unless-stopped
+
+  dados_postgres:
+    image: postgres:15-alpine
+    env_file:
+      - ./config/postgres.env
+    volumes:
+      - dados_postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  dados_redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "$${REDIS_PASSWORD}"]
+    env_file:
+      - ./config/redis.env
+    ports:
+      - "6379:6379"
+    volumes:
+      - dados_redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  n8n_data:
+  dados_postgres_data:
+  dados_redis_data:
